@@ -531,10 +531,13 @@ def build_ui():
             with gr.Column(scale=1):
                 pass                                          # empty side columns keep the page centred
             with gr.Column(scale=6):
-                table = gr.Dataframe(value=sample, headers=["Name", "GPA (0-4)", "Volunteer hours", "Essay (0-10)"],
-                                     datatype=["str", "number", "number", "number"], col_count=(4, "fixed"),
-                                     row_count=(len(sample), "dynamic"), type="array", interactive=True, wrap=True,
-                                     label="Applicants (click a cell to edit; empty rows are ignored)")
+                grid = dict(value=sample, headers=["Name", "GPA (0-4)", "Volunteer hours", "Essay (0-10)"],
+                            datatype=["str", "number", "number", "number"], type="array", interactive=True,
+                            wrap=True, label="Applicants (click a cell to edit; empty rows are ignored)")
+                try:        # newer Gradio: column_count / column_limits; rows can be added in the UI by default
+                    table = gr.Dataframe(**grid, row_count=len(sample), column_count=4, column_limits=(4, 4))
+                except TypeError:   # older Gradio used col_count / row_count tuples instead
+                    table = gr.Dataframe(**grid, row_count=(len(sample), "dynamic"), col_count=(4, "fixed"))
                 with gr.Row():
                     add = gr.Button("+ Add 5 empty rows")
                     load = gr.Button("Load sample data")

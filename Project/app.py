@@ -89,6 +89,13 @@ def collect_applicants(count, names, gpas, hours, essays):
         errors.append("Please enter at least one applicant.")
     return applicants, errors
 
+TABLE_HEADERS = ["Name", "GPA (0-4)", "Volunteer hours", "Essay (0-10)"]
+MIN_ROWS = 2                                       # the table may never shrink below this
+
+def table_shape_ok(rows):
+    """True when the table still has all four columns and at least MIN_ROWS rows."""
+    return len(rows) >= MIN_ROWS and all(len(r) == len(TABLE_HEADERS) for r in rows)
+
 def as_rows(table):
     """Gradio may give a list of lists or a pandas DataFrame; always return a list of lists."""
     return table.values.tolist() if hasattr(table, "values") else [list(r) for r in table]
@@ -132,9 +139,9 @@ def parse_top_n(text, count):
     try:
         n = int(text)
     except ValueError:
-        return None, "Top N must be a whole number, e.g. 5."
+        return None, "Number of winners must be a whole number, e.g. 5."
     if n < 1:
-        return None, "Top N must be at least 1."
+        return None, "Numbers of winners must be at least 1."
     return min(n, count), None
 
 # -------------------------------------------------------- 3. MERGE SORT
@@ -342,8 +349,8 @@ Simple methods that compare every pair need about n &times; n. For 1,000 applica
 <script>
 const D=__DATA__,A=D.apps,F=D.frames,N=A.length,GAP=12,TOP=100,RH=64;
 const COL={gray:'#e2e8f0',blue:'#93c5fd',yellow:'#facc15',green:'#4ade80',gold:'#f59e0b',pale:'#bbf7d0',arrow:'#dc2626'};
-const LEG=[['gray','group waiting'],['blue','group being split / merged'],['yellow','being compared'],
- ['green','placed in merged group'],['pale','sorted group'],['arrow','red arrow = where a box jumps to'],['gold','top N (final)']];
+const LEG=[['gray','Group waiting'],['blue','Group being split / merged'],['yellow','Being compared'],
+ ['green','Placed in merged group'],['pale','Sorted group'],['arrow','Red arrow = where a box jumps to'],['gold','Winners (final)']];
 const $=id=>document.getElementById(id), stage=$('stage'), tip=$('tip');
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 $('legend').innerHTML=LEG.map(([c,t])=>`<span class="sw" style="background:${COL[c]}"></span>${t}`).join('');
@@ -523,7 +530,7 @@ def build_ui():
         gr.HTML("<div style='text-align:center'><h1>Applicant Ranker - merge sort visualiser</h1>"
                 "<p><b>Final score</b> = 40% GPA + 25% volunteer hours (capped at 200) + 35% essay, each scaled 0-100.</p>"
                 "<p>Fill in the table like a spreadsheet: one row per applicant (name, GPA 0-4, volunteer hours, essay 0-10). "
-                "Click a cell to edit it, paste rows copied from Excel, and add as many applicants as you like. "
+                "Click a cell to edit it, paste rows copied from Excel, and add as many applicants as you like (the table always keeps its four columns, its titles and at least 2 rows). "
                 "Then choose N, press <b>Sort and visualise</b>, and pick <b>Watch</b> or <b>Game</b>. "
                 "Hover over a box to see its score breakdown. Red arrows show where a box jumps to, and the "
                 "<b>What's merge sort?</b> button gives a short lesson. Long lists scroll sideways.</p></div>")
@@ -531,13 +538,15 @@ def build_ui():
             with gr.Column(scale=1):
                 pass                                          # empty side columns keep the page centred
             with gr.Column(scale=6):
-                grid = dict(value=sample, headers=["Name", "GPA (0-4)", "Volunteer hours", "Essay (0-10)"],
+                grid = dict(value=sample, headers=TABLE_HEADERS,
                             datatype=["str", "number", "number", "number"], type="array", interactive=True,
                             wrap=True, label="Applicants (click a cell to edit; empty rows are ignored)")
                 try:        # newer Gradio: column_count / column_limits; rows can be added in the UI by default
-                    table = gr.Dataframe(**grid, row_count=len(sample), column_count=4, column_limits=(4, 4))
+                    table = gr.Dataframe(**grid, row_count=len(sample), row_limits=(MIN_ROWS, None),
+                                         column_count=4, column_limits=(4, 4))
                 except TypeError:   # older Gradio used col_count / row_count tuples instead
                     table = gr.Dataframe(**grid, row_count=(len(sample), "dynamic"), col_count=(4, "fixed"))
+                last = gr.State(sample)                   # last valid table, used to undo a forbidden edit
                 with gr.Row():
                     add = gr.Button("+ Add 5 empty rows")
                     load = gr.Button("Load sample data")
@@ -550,6 +559,15 @@ def build_ui():
         add.click(lambda t: as_rows(t) + blank(5), table, table)     # keep what is typed, append blank rows
         load.click(lambda: sample, None, table)
         clear.click(lambda: blank(5), None, table)
+        skip = getattr(gr, "skip", None) or gr.update              # "leave the table alone"
+
+        def keep_shape(t, last_ok):
+            rows = as_rows(t)
+            if table_shape_ok(rows):
+                return skip(), rows                                 # fine: just remember it as the last good table
+            return gr.Dataframe(value=last_ok, headers=TABLE_HEADERS), last_ok   # undo, and put the titles back
+
+        table.change(keep_shape, [table, last], [table, last], show_progress="hidden")
         go.click(run, [table, top_n], out)
     return demo
 
@@ -576,6 +594,8 @@ def run_tests():
     assert table_to_applicants([["A", float("nan"), 1, 1]])[1], "NaN = blank cell -> half-filled row reported"
     assert table_to_applicants([["", None, None, None]])[1] == ["Please enter at least one applicant."]
     assert len(table_to_applicants([[f"p{i}", 3, i, 5] for i in range(500)])[0]) == 500   # no applicant limit
+    assert table_shape_ok([["A", 1, 2, 3], ["B", 1, 2, 3]]) and not table_shape_ok([["A", 1, 2, 3]])
+    assert not table_shape_ok([["A", 1, 2], ["B", 1, 2]]), "a deleted column must be rejected"
     assert parse_top_n("x", 5)[1] and parse_top_n("9", 5)[0] == 5
     print("All tests passed.")
 

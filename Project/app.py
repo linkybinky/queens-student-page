@@ -542,7 +542,7 @@ def build_ui():
                     add = gr.Button("+ Add 5 empty rows")
                     load = gr.Button("Load sample data")
                     clear = gr.Button("Clear all")
-                top_n = gr.Number(value=3, precision=0, minimum=1, label="Show top N")
+                top_n = gr.Number(value=3, precision=0, minimum=1, label="How many winners?")
                 go = gr.Button("Sort and visualise", variant="primary")
             with gr.Column(scale=1):
                 pass

@@ -8,7 +8,7 @@ Flow:  Gradio form -> validate input -> run OUR merge sort, recording every step
 Data structure: a list of dicts {"name", "gpa", "hours", "essay", "score"}.
 No sorted()/list.sort() is used anywhere in the algorithm.
 """
-import html, json, os, sys
+import csv, html, io, json, os, sys
 
 # ------------------------------------------------------------------ 1. SCORE
 # final = 40% GPA + 25% volunteering + 35% essay, each first scaled to 0-100.
@@ -134,6 +134,36 @@ def table_to_applicants(table):
         more = []
     return applicants, errors + more
 
+def number_or_text(cell):
+    """A pasted cell: blank -> None, a number -> float, anything else stays text (reported later)."""
+    cell = cell.strip()
+    if not cell:
+        return None
+    try:
+        return float(cell)
+    except ValueError:
+        return cell
+
+def row_is_blank(row):
+    """True for a row with nothing in it (None, empty text or NaN everywhere)."""
+    row = (list(row) + [None] * 4)[:4]
+    return all(c is None or c != c or str(c).strip() == "" for c in row)
+
+def parse_pasted(text):
+    """Text copied from Excel / Google Sheets (tab-separated; comma-separated also works) -> table rows.
+    A header line copied along with the data (text where the numbers should be) is skipped."""
+    if not text.strip():
+        return []
+    delimiter = "\t" if "\t" in text else ","
+    rows = [r for r in csv.reader(io.StringIO(text.strip("\r\n")), delimiter=delimiter)
+            if any(c.strip() for c in r)]
+    rows = [(r + [""] * 4)[:4] for r in rows]                     # exactly four columns per row
+    if rows:
+        numbers = [number_or_text(c) for c in rows[0][1:]]
+        if any(isinstance(v, str) for v in numbers) and not any(isinstance(v, float) for v in numbers):
+            rows = rows[1:]                                       # first line is a header: skip it
+    return [[r[0].strip()] + [number_or_text(c) for c in r[1:]] for r in rows]
+
 def parse_top_n(text, count):
     """Return (n, error). N must be a whole number >= 1; N > count is clamped."""
     try:
@@ -141,7 +171,7 @@ def parse_top_n(text, count):
     except ValueError:
         return None, "Number of winners must be a whole number, e.g. 5."
     if n < 1:
-        return None, "Numbers of winners must be at least 1."
+        return None, "Number of winners must be at least 1."
     return min(n, count), None
 
 # -------------------------------------------------------- 3. MERGE SORT
@@ -194,7 +224,7 @@ def merge_steps(a, lo, mid, hi, counts):
 def sort_with_steps(a, counts):
     """Run the whole sort, then emit a final 'done' frame."""
     yield from merge_sort_steps(a, 0, len(a), counts)
-    yield make_event("done", a, 0, len(a), (), len(a), "DONE - list sorted, top N highlighted in gold.")
+    yield make_event("done", a, 0, len(a), (), len(a), "DONE - list sorted, Number of winners highlighted in gold.")
 
 def merge_sort(items):
     """Non-visual helper: sorts a copy and returns it (used by the tests)."""
@@ -350,7 +380,7 @@ Simple methods that compare every pair need about n &times; n. For 1,000 applica
 const D=__DATA__,A=D.apps,F=D.frames,N=A.length,GAP=12,TOP=100,RH=64;
 const COL={gray:'#e2e8f0',blue:'#93c5fd',yellow:'#facc15',green:'#4ade80',gold:'#f59e0b',pale:'#bbf7d0',arrow:'#dc2626'};
 const LEG=[['gray','Group waiting'],['blue','Group being split / merged'],['yellow','Being compared'],
- ['green','Placed in merged group'],['pale','Sorted group'],['arrow','Red arrow = where a box jumps to'],['gold','Winners (final)']];
+ ['green','Placed in merged group'],['pale','Sorted group'],['arrow','Red arrow = where a box jumps to'],['gold','Number of winners (final)']];
 const $=id=>document.getElementById(id), stage=$('stage'), tip=$('tip');
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 $('legend').innerHTML=LEG.map(([c,t])=>`<span class="sw" style="background:${COL[c]}"></span>${t}`).join('');
@@ -530,7 +560,7 @@ def build_ui():
         gr.HTML("<div style='text-align:center'><h1>Applicant Ranker - merge sort visualiser</h1>"
                 "<p><b>Final score</b> = 40% GPA + 25% volunteer hours (capped at 200) + 35% essay, each scaled 0-100.</p>"
                 "<p>Fill in the table like a spreadsheet: one row per applicant (name, GPA 0-4, volunteer hours, essay 0-10). "
-                "Click a cell to edit it, paste rows copied from Excel, and add as many applicants as you like (the table always keeps its four columns, its titles and at least 2 rows). "
+                "Click a cell to edit it, paste rows copied from Excel (into the paste box, or straight into the table), clear several selected cells at once with the Delete key, and add as many applicants as you like (the table always keeps its four columns, its titles and at least 2 rows). "
                 "Then choose N, press <b>Sort and visualise</b>, and pick <b>Watch</b> or <b>Game</b>. "
                 "Hover over a box to see its score breakdown. Red arrows show where a box jumps to, and the "
                 "<b>What's merge sort?</b> button gives a short lesson. Long lists scroll sideways.</p></div>")
@@ -543,22 +573,37 @@ def build_ui():
                             wrap=True, label="Applicants (click a cell to edit; empty rows are ignored)")
                 try:        # newer Gradio: column_count / column_limits; rows can be added in the UI by default
                     table = gr.Dataframe(**grid, row_count=len(sample), row_limits=(MIN_ROWS, None),
-                                         column_count=4, column_limits=(4, 4))
+                                         column_count=4, column_limits=(4, 4), show_row_numbers=True)
                 except TypeError:   # older Gradio used col_count / row_count tuples instead
                     table = gr.Dataframe(**grid, row_count=(len(sample), "dynamic"), col_count=(4, "fixed"))
                 last = gr.State(sample)                   # last valid table, used to undo a forbidden edit
                 with gr.Row():
                     add = gr.Button("+ Add 5 empty rows")
                     load = gr.Button("Load sample data")
-                    clear = gr.Button("Clear all")
-                top_n = gr.Number(value=3, precision=0, minimum=1, label="How many winners?")
+                    clear = gr.Button("Clear all values (keep the rows)")
+                with gr.Accordion("Paste from Excel or Google Sheets", open=True):
+                    paste_box = gr.Textbox(lines=4, label="Copy cells in your spreadsheet, then paste them here",
+                                           placeholder="Name <tab> GPA <tab> Hours <tab> Essay  (a header line is skipped)")
+                    paste_mode = gr.Radio(["Replace the table", "Add to the end"], value="Replace the table",
+                                          label="When I press the button")
+                    paste_btn = gr.Button("Paste into table")
+                top_n = gr.Number(value=3, precision=0, minimum=1, label="Show Number of winners")
                 go = gr.Button("Sort and visualise", variant="primary")
             with gr.Column(scale=1):
                 pass
         out = gr.HTML()
         add.click(lambda t: as_rows(t) + blank(5), table, table)     # keep what is typed, append blank rows
         load.click(lambda: sample, None, table)
-        clear.click(lambda: blank(5), None, table)
+        clear.click(lambda t: blank(max(len(as_rows(t)), MIN_ROWS)), table, table)   # empty the cells, keep the rows
+
+        def paste_into(t, text, mode):
+            new = parse_pasted(text)
+            if not new:
+                raise gr.Error("Nothing to paste yet: copy some cells in your spreadsheet, then paste them into the box.")
+            rows = new if mode == "Replace the table" else [r for r in as_rows(t) if not row_is_blank(r)] + new
+            return rows + blank(MIN_ROWS - len(rows)), ""                              # pad to the 2-row minimum, empty the box
+
+        paste_btn.click(paste_into, [table, paste_box, paste_mode], [table, paste_box])
         skip = getattr(gr, "skip", None) or gr.update              # "leave the table alone"
 
         def keep_shape(t, last_ok):
@@ -596,6 +641,12 @@ def run_tests():
     assert len(table_to_applicants([[f"p{i}", 3, i, 5] for i in range(500)])[0]) == 500   # no applicant limit
     assert table_shape_ok([["A", 1, 2, 3], ["B", 1, 2, 3]]) and not table_shape_ok([["A", 1, 2, 3]])
     assert not table_shape_ok([["A", 1, 2], ["B", 1, 2]]), "a deleted column must be rejected"
+    pasted = "Name\tGPA\tHours\tEssay\r\n\"Smith, Jo\"\t3.5\t120\t8\r\n\r\nLee\t3,9\t40\t\r\n"
+    assert parse_pasted(pasted) == [["Smith, Jo", 3.5, 120.0, 8.0], ["Lee", "3,9", 40.0, None]], parse_pasted(pasted)
+    assert parse_pasted("A, 3.5, 10, 8\nB, 3.0, 5, 7") == [["A", 3.5, 10.0, 8.0], ["B", 3.0, 5.0, 7.0]]
+    assert parse_pasted("A\t3.5\t10") == [["A", 3.5, 10.0, None]] and parse_pasted("  \n ") == []
+    assert row_is_blank(["", None, float("nan"), " "]) and not row_is_blank(["A", None, None, None])
+    assert table_to_applicants(parse_pasted(pasted))[1] == ["Row 2: GPA must be a number."]
     assert parse_top_n("x", 5)[1] and parse_top_n("9", 5)[0] == 5
     print("All tests passed.")
 

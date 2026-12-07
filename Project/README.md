@@ -10,7 +10,7 @@ The chosen algorithm is merge sort. I chose merge sort because it is a stable an
 [https://youtu.be/O5IHmQP763E](https://youtu.be/O5IHmQP763E)
 
 ## Problem Breakdown & Computational Thinking
-The only precondition is that the data inputted for GPA/Volunteer Hours/Essay score must be an integer/float. Word equivalents of numbers are not accepted (ten must be 10).
+The only precondition is that the data inputted for GPA/Volunteer Hours/Essay score must be an integer/float. Word equivalents of numbers are not accepted (ten must be 10). The app also forces users to give valid inputs, such as no strings in integer/float locations. Unused rows are discarded. Invalid inputs raise an error. 
 
 Decomposition
     - Read and validate data from the input table
@@ -34,6 +34,10 @@ Algorithm Design
     - Design the visual updating system for playing, forward, and backward steps
 
 Flowchart found in github file named "FlowchartForProject.png"
+
+During the "watch" simulation, the user will see a step by step visual explanation of merge sort. The simulation will have each applicant (element) of the array of applicants be systematically sorted. Hovering over each element will allow the user to see a score breakdown of what their score is comprised of. Moreover, each element is representated by a colour. A white box background indicates that the user is waiting for other users' comparisons to be made (the other side of the merge), blue indicates that the group is currently getting merged or split, the yellow indicates that the two elements are getting compared, the light green indicates that the subarray is currently sorted, the dark green indicates that the element is getting placed into a sorted list. 
+
+In the "game" simulation, the user will see the same colour indicators as the "watch" simulation, but they will have the option to choose who would win when two elements are getting compared. 
 
 ## Steps to Run
 Run with gradio to install. Running command used on Render is: python app.py

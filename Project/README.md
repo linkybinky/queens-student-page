@@ -1,6 +1,6 @@
-Scholarship Shortlist
+# Scholarship Shortlist
 
-##Chosen Problem
+## Chosen Problem
 The chosen problem is the scholarship shortlist. The problem is that each applicants needs to be scored based off of their GPA %, volunteer hours (capped at 200) %, and essay score and then sorted into a list of descending order.
 
 ## Chosen Algorithm

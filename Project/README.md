@@ -13,6 +13,7 @@ The chosen algorithm is merge sort. I chose merge sort because it is a stable an
 The only precondition is that the data inputted for GPA/Volunteer Hours/Essay score must be an integer/float. Word equivalents of numbers are not accepted (ten must be 10). The app also forces users to give valid inputs, such as no strings in integer/float locations. Unused rows are discarded. Invalid inputs raise an error. 
 
 Decomposition
+
     - Read and validate data from the input table
     - Compute each applicant's final score
     - Merge sort the applicants (divide and merge)
@@ -20,11 +21,14 @@ Decomposition
     - Show each step of merge sort
 
 Pattern Recognition
+
     - Divide loop
     - Merge loop
 
 Abstraction
+
     Steps to show: 
+    
         - One box per applicant with name and final score
         - Groups splitting apart descending a level, then the merging ascending a level
         - Boxes being compared
@@ -32,6 +36,7 @@ Abstraction
         - A caption showing the steps
         - A hover with GPA/Volunteer/Essay score breakdown
     Steps not shown: 
+    
         - Recursion stacks and call frames
         - The sorting and merging process
         - Array copies
@@ -39,6 +44,7 @@ Abstraction
 
 
 Algorithm Design
+
     - Design input algorithm (table) that validates inputs
     - Design excel paste algorithm that prunes the clipboard data
     - Design the visual sorting algorithm 

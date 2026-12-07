@@ -24,8 +24,19 @@ Pattern Recognition
     - Merge loop
 
 Abstraction
-    - The exact name of the table headers doesn't matter; the calculations are more important
-    - Exact colours of the boxes doesn't matter; the moving of the boxes and proper visual demonstration are more important
+    Steps to show: 
+        - One box per applicant with name and final score
+        - Groups splitting apart descending a level, then the merging ascending a level
+        - Boxes being compared
+        - Red arrow indicating where the box jumps
+        - A caption showing the steps
+        - A hover with GPA/Volunteer/Essay score breakdown
+    Steps not shown: 
+        - Recursion stacks and call frames
+        - The sorting and merging process
+        - Array copies
+        - Python implementation details
+
 
 Algorithm Design
     - Design input algorithm (table) that validates inputs
@@ -33,9 +44,24 @@ Algorithm Design
     - Design the visual sorting algorithm 
     - Design the visual updating system for playing, forward, and backward steps
 
+    Input: 
+        - Excel-style array
+        - Excel paste
+        - # of winners
+    Processing: 
+        - Validating inputs
+        - Computing scores
+        - Merge sort
+        - Recording sort steps as frames
+        - Check if the result is ordered
+    Output: 
+        - Simulation with an animated sort with a hoverable tooltip. 
+        - User can choose to watch the sort or play game that guesses who wins per comparison.
+        - User sees how the winners are chosen
+
 Flowchart found in github file named "FlowchartForProject.png"
 
-During the "watch" simulation, the user will see a step by step visual explanation of merge sort. The simulation will have each applicant (element) of the array of applicants be systematically sorted. Hovering over each element will allow the user to see a score breakdown of what their score is comprised of. Moreover, each element is representated by a colour. A white box background indicates that the user is waiting for other users' comparisons to be made (the other side of the merge), blue indicates that the group is currently getting merged or split, the yellow indicates that the two elements are getting compared, the light green indicates that the subarray is currently sorted, the dark green indicates that the element is getting placed into a sorted list. 
+During the "watch" simulation, the user will see a step by step visual explanation of merge sort. The simulation will have each applicant (element) of the array of applicants be systematically sorted. Hovering over each element will allow the user to see a score breakdown of what their score is comprised of. Moreover, each element is representated by a colour. A white box background indicates that the user is waiting for other users' comparisons to be made (the other side of the merge), blue indicates that the group is currently getting merged or split, the yellow indicates that the two elements are getting compared, the light green indicates that the subarray is currently sorted, the dark green indicates that the element is getting placed into a sorted list. If there is a switch, a red arrow appears indicating the location it is jumping to.
 
 In the "game" simulation, the user will see the same colour indicators as the "watch" simulation, but they will have the option to choose who would win when two elements are getting compared. 
 
@@ -43,7 +69,7 @@ In the "game" simulation, the user will see the same colour indicators as the "w
 Run with gradio to install. Running command used on Render is: python app.py
 
 ## Render Link
-https://queens-student-page.onrender.com/ (May need moment to start up)
+https://queens-student-page.onrender.com/ (May need moment to start up)'
 
 ## Testing Link
 [https://youtu.be/Bj-JZQGEl6Y](https://youtu.be/Bj-JZQGEl6Y)

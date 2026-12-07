@@ -43,7 +43,10 @@ In the "game" simulation, the user will see the same colour indicators as the "w
 Run with gradio to install. Running command used on Render is: python app.py
 
 ## Render Link
-https://queens-student-page.onrender.com/ (May need moment to start up)
+https://queens-student-page.onrender.com/ (May need moment to start up)'
+
+## Testing Link
+[https://youtu.be/Bj-JZQGEl6Y](https://youtu.be/Bj-JZQGEl6Y)
 
 ## Author & AI Acknowledgment
 AI was used for the development of the code with minimal changes.
